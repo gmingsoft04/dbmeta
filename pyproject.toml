@@ -30,7 +30,7 @@ dependencies = [
     "pymysql>=1.1",          # MySQL/MariaDB
     "psycopg2-binary>=2.9",  # PostgreSQL
     "PyYAML>=6.0",
-    "openai>=1.30",
+    "openai>=3.66.0",
     "click>=8.1",            # CLI 框架
     "rich>=13.7",           # 终端美化（进度条/表格）
 ]
