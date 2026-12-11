@@ -1,0 +1,79 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: -apple-system, "Segoe UI", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #f5f7fa;
+}
+#app { height: 100%; }
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.page-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.page-header .desc {
+  color: #909399;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.metric-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+.metric-card .label { color: #909399; font-size: 13px; }
+.metric-card .value { font-size: 28px; font-weight: 600; margin: 8px 0; }
+.metric-card .sub { color: #67c23a; font-size: 12px; }
+
+.expert-card {
+  margin-bottom: 12px;
+  border-left: 3px solid #409eff;
+}
+.expert-card .el-card__header {
+  padding: 12px 16px;
+  background: #fafbfc;
+}
+.expert-card .role {
+  display: inline-block;
+  background: #ecf5ff;
+  color: #409eff;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: 8px;
+}
+.expert-card .meta {
+  color: #909399;
+  font-size: 12px;
+  margin-left: 8px;
+}
+.expert-card pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-family: -apple-system, "SF Mono", "Cascadia Code", monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #303133;
+  margin: 0;
+}
+
+.final-card {
+  border-left: 3px solid #67c23a;
+  background: #f0f9eb;
+}
+.final-card pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-family: -apple-system, "SF Mono", "Cascadia Code", monospace;
+  font-size: 14px;
+  line-height: 1.7;
+}

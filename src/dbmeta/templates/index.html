@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>dbmeta — MySQL AI 体检</title>
+<style>
+body { font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+       background: #0d1117; color: #c9d1d9; margin: 0; padding: 20px; }
+.wrap { max-width: 900px; margin: 0 auto; }
+h1 { color: #58a6ff; }
+.sub { color: #8b949e; margin-top: -8px; }
+.card { background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+        padding: 16px; margin: 16px 0; }
+button { background: #238636; color: #fff; border: 0; border-radius: 6px;
+         padding: 10px 20px; cursor: pointer; font-size: 1em; }
+button:disabled { background: #444c56; cursor: wait; }
+input, select { background: #0d1117; color: #c9d1d9; border: 1px solid #30363d;
+                border-radius: 4px; padding: 8px; width: 100%; box-sizing: border-box; }
+label { display: block; margin: 8px 0 4px; color: #8b949e; }
+.expert { border-left: 3px solid #58a6ff; padding-left: 12px; margin: 12px 0; }
+.final { background: #0d2e1a; border-left: 3px solid #3fb950; padding: 12px;
+        border-radius: 0 8px 8px 0; }
+.tag { display: inline-block; background: #30363d; color: #8b949e;
+       padding: 2px 8px; border-radius: 10px; font-size: 0.85em; }
+pre { white-space: pre-wrap; word-wrap: break-word; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🩺 dbmeta — MySQL AI 体检</h1>
+  <p class="sub">3 专家并行（容量/新鲜度/结构） → 主编汇总 · 3 分钟接入</p>
+
+  <div class="card">
+    <form id="form">
+      <label>数据库名（自动从实例列出）</label>
+      <input list="db-list" name="database" id="db" placeholder="例如：agent_base" required>
+      <datalist id="db-list">
+        {% for d in databases %}<option value="{{ d }}"></option>{% endfor %}
+      </datalist>
+
+      <label>编排策略</label>
+      <select name="strategy">
+        <option value="parallel" selected>Parallel（推荐）</option>
+        <option value="sequential">Sequential</option>
+      </select>
+
+      <label>LLM Provider（auto 按 .env 自动选）</label>
+      <input name="provider" value="auto" placeholder="auto / zhipu / openai / ollama">
+
+      <p style="margin-top: 20px">
+        <button type="submit" id="btn">🔍 开始体检</button>
+      </p>
+    </form>
+  </div>
+
+  <div id="result"></div>
+</div>
+
+<script>
+document.getElementById('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('btn');
+  const out = document.getElementById('result');
+  btn.disabled = true; btn.textContent = '⏳ 体检中（约 1-3 分钟）...';
+  out.innerHTML = '<div class="card"><p>正在调 3 个专家并行分析，请稍候...</p></div>';
+  const fd = new FormData(e.target);
+  const body = {};
+  fd.forEach((v, k) => body[k] = v);
+  try {
+    const r = await fetch('/api/report', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    });
+    const data = await r.json();
+    if (data.error) { out.innerHTML = `<div class="card"><p style="color:#f85149">❌ ${data.error}</p></div>`; return; }
+    let html = `<div class="card"><h2>✅ ${data.database}（${data.strategy}，${data.elapsed}s）</h2>`;
+    if (data.file) html += `<p class="tag">📄 ${data.file}</p>`;
+    for (const e of data.experts) {
+      html += `<div class="expert"><b>${e.name}</b> <span class="tag">${e.role}</span> <span class="tag">${e.elapsed}s</span> <span class="tag">${e.tokens} tokens</span><pre>${e.result}</pre></div>`;
+    }
+    html += `<div class="final"><h3>📋 最终报告</h3><pre>${data.final}</pre></div></div>`;
+    out.innerHTML = html;
+  } catch (e) {
+    out.innerHTML = `<div class="card"><p style="color:#f85149">❌ ${e}</p></div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = '🔍 开始体检';
+  }
+};
+</script>
+</body>
+</html>

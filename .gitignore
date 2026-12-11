@@ -1,0 +1,51 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+.eggs/
+build/
+dist/
+.env
+.env.local
+.env.runtime
+*.log
+web_data/
+.venv/
+venv/
+.coverage
+htmlcov/
+.DS_Store
+.ruff_cache/
+
+# 娴嬭瘯/杩愯浜х墿锛堝惈鐪熷疄鏁版嵁搴撶粨鏋勪俊鎭紝涓嶅叆搴擄級
+reports/
+
+
+# 连接配置含数据库密码, 永不入库
+connections.json
+
+# MCP 服务配置 (运行时生成, 含本地命令与环境变量)
+mcp.json
+
+# 本地运行时产物
+chat.db
+e2e_*.py
+
+# 审计日志本地库
+audit.db
+
+# 临时运维脚本
+flatten.py
+run_remote.py
+
+# 一次性修复脚本
+fix_*.py
+bump*.py
+
+# 用户库 (运行时生成, 含密码哈希)
+users.db
+
+# SSR 鏍￠獙鏃ュ織 (npm run check:ssr 浜у嚭)
+src/dbmeta/webui/ssr.log
+site/

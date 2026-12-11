@@ -1,0 +1,100 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dbmeta"
+version = "0.13.2"
+description = "AI-powered MySQL database health check using multi-agent LLM analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "agent-base contributors"}]
+keywords = ["mysql", "database", "llm", "ai-agent", "health-check", "dba", "sre"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: System Administrators",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Database",
+    "Topic :: Utilities",
+]
+
+# 核心依赖：极简——一个 DB 驱动 + pyyaml + openai SDK
+# pymysql 和 psycopg2-binary 都是常用的, 装一个就够 (不用的不会 import)
+dependencies = [
+    "pymysql>=1.1",          # MySQL/MariaDB
+    "psycopg2-binary>=2.9",  # PostgreSQL
+    "PyYAML>=6.0",
+    "openai>=1.30",
+    "click>=8.1",            # CLI 框架
+    "rich>=13.7",           # 终端美化（进度条/表格）
+]
+
+# Web UI 是可选的
+[project.optional-dependencies]
+web = ["flask>=3.0", "flask-cors>=4.0"]
+# 开发/测试依赖
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5",
+]
+
+[project.scripts]
+dbmeta = "dbmeta._entrypoint:run"
+dbmeta-web = "dbmeta.web:run"
+dbmeta-mcp = "dbmeta.mcp_server:main"
+
+[project.urls]
+"Source" = "https://github.com/gmingsoft04/dbmeta"
+"Bug Tracker" = "https://github.com/gmingsoft04/dbmeta/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# 把前端 build 产物打进 wheel (非 editable 安装时 Flask 才能找到 dist)
+[tool.setuptools.package-data]
+dbmeta = ["experts.yaml", "webui/dist/*", "webui/dist/assets/*"]
+
+# ============ Lint (ruff) ============
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = ["reports"]
+
+[tool.ruff.lint]
+# 选基线规则 + pyupgrade（语言版本）和 bugbear（常见坑）
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+    "E501",  # 行长（与 line-length 重复，ruff 仍会报；这里禁掉避免双重警告）
+    "B008",  # 函数调用默认参数里出现函数（如 dict()）—— orchestrator 用了，false positive
+    "SIM105",  # try/except-pass (web.py 解析 markdown 时反复用, 重写不增加可读性)
+    "SIM108",  # if/else assign (web.py _save_runtime_env, 三元更不清晰)
+]
+
+[tool.ruff.lint.per-file-ignores]
+# tests 容许更多松散
+"tests/*" = ["E402", "F401"]
+# 入口文件必须在 import 重依赖前先 monkey patch pydantic / 加载 .env
+"src/dbmeta/_entrypoint.py" = ["E402"]
+"src/dbmeta/__main__.py" = ["E402"]
+# cli.py 在 import 业务模块前先 bootstrap env 与 Windows 编码补丁
+"src/dbmeta/cli.py" = ["E402"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# ============ Pytest ============
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -p no:logfire"
+markers = [
+    "unit: 纯单元（无 LLM/网络/DB）",
+    "integration: 真实 MySQL 连接",
+    "ollama: 需本地 ollama",
+]
