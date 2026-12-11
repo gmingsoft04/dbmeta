@@ -1,0 +1,111 @@
+# dbmeta 演示环境：一键拉起 dbmeta + MySQL + PostgreSQL + Ollama
+#
+#   cp .env.example .env      # 填一个 LLM Key（没有也能跑，只是体检/对话不可用）
+#   docker compose up -d
+#   open http://localhost:8080        (admin / dbmeta)
+#
+# 演示数据：demo/seed.sql（MySQL）+ demo/seed_pg.sql（PostgreSQL）
+# 停止并清空：docker compose down -v
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: dbmeta-demo-mysql
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-dbmeta}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-demo_shop}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./demo/seed.sql:/docker-entrypoint-initdb.d/01-seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD:-dbmeta}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: dbmeta-demo-pg
+    environment:
+      POSTGRES_USER: ${PG_USER:-postgres}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-dbmeta}
+      POSTGRES_DB: ${PG_DATABASE:-demo_metrics}
+    ports:
+      - "${PG_PORT:-5432}:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./demo/seed_pg.sql:/docker-entrypoint-initdb.d/01-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-postgres} -d ${PG_DATABASE:-demo_metrics}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # 本地 LLM（免费）。首次会拉取模型较大，耐心等待：
+  #   docker compose exec ollama ollama pull qwen3:4b
+  ollama:
+    image: ollama/ollama:latest
+    container_name: dbmeta-demo-ollama
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  dbmeta:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dbmeta-demo-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Shanghai
+      # MySQL 实例
+      DB_TYPE: mysql
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-dbmeta}
+      # PostgreSQL 实例（多实例：Web 设置页再加一个 PG 连接即可）
+      PG_HOST: postgres
+      PG_PORT: 5432
+      PG_USER: ${PG_USER:-postgres}
+      PG_PASSWORD: ${PG_PASSWORD:-dbmeta}
+      PG_DATABASE: ${PG_DATABASE:-demo_metrics}
+      # LLM：留空则用容器内 ollama
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: http://ollama:11434/v1
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+      OLLAMA_API_KEY: ollama
+      ZHIPU_API_KEY: ${ZHIPU_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      MINIMAX_API_KEY: ${MINIMAX_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # Web 认证（演示用弱口令，生产务必改）
+      DBMETA_AUTH_USER: ${DBMETA_AUTH_USER:-admin}
+      DBMETA_AUTH_PASSWORD: ${DBMETA_AUTH_PASSWORD:-dbmeta}
+      DBMETA_SECRET_KEY: ${DBMETA_SECRET_KEY:-demo-only-change-me}
+      DBMETA_LOG_FORMAT: ${DBMETA_LOG_FORMAT:-json}
+    ports:
+      - "${DBMETA_PORT:-8080}:5008"
+    volumes:
+      - dbmeta-reports:/reports
+      - dbmeta-config:/data
+
+volumes:
+  mysql-data:
+  pg-data:
+  ollama-data:
+  dbmeta-reports:
+  dbmeta-config:

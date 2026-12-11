@@ -1,0 +1,32 @@
+# 排除 .git / 测试 / 报告 / IDE / cache
+.git
+.gitattributes
+.github
+.gitignore
+.venv
+venv
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.ruff_cache
+.egg-info
+*.egg-info
+reports
+build
+dist
+# 前端本地产物/依赖: 必须排除, 否则会覆盖镜像内 npm install 的结果
+src/dbmeta/webui/node_modules
+src/dbmeta/webui/dist
+*.log
+.env
+.env.local
+.DS_Store
+Jenkinsfile
+Jenkinsfile.probe
+Dockerfile.build
+tests
+docs
+*.md
+!README.md
+LICENSE

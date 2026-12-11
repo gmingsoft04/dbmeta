@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - name: ruff check
+        run: ruff check .
+      - name: ruff format --check
+        run: ruff format --check .
+
+  test:
+    name: test (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,web]"
+      - name: unit tests
+        run: python -m pytest -m unit -q
+      - name: import smoke
+        run: python -c "import dbmeta, dbmeta.web, dbmeta.chat, dbmeta.mcp_server; print('import ok', dbmeta.__version__)"
+
+  frontend:
+    name: frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: install
+        working-directory: src/dbmeta/webui
+        run: npm ci
+      - name: build
+        working-directory: src/dbmeta/webui
+        run: npm run build
+      - name: ssr render check (页面真实渲染 + Vue 运行时告警 = 0)
+        working-directory: src/dbmeta/webui
+        run: npm run check:ssr
+      - name: upload dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: webui-dist
+          path: src/dbmeta/webui/dist
+          retention-days: 7
+
+  docker:
+    name: docker image
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: dbmeta:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  smoke-llm:
+    name: llm provider smoke (optional)
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    # 需要真实 Key 时才跑：fork 后在 Actions secrets 里配置 DEEPSEEK_API_KEY
+    if: ${{ secrets.DEEPSEEK_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,web]"
+      - name: doctor (provider reachable + key valid)
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          LLM_PROVIDER: deepseek
+        run: |
+          python - <<'PY'
+          import os
+          from dbmeta.orchestrator import get_provider
+          url, key, model = get_provider("deepseek")
+          print("provider:", url, model)
+          from openai import OpenAI
+          c = OpenAI(base_url=url, api_key=key, timeout=60)
+          r = c.chat.completions.create(
+              model=model,
+              messages=[{"role": "user", "content": "回复 ok"}],
+              max_tokens=8,
+          )
+          print("llm smoke ok:", (r.choices[0].message.content or "")[:40])
+          PY
