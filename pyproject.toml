@@ -27,7 +27,7 @@ classifiers = [
 # 核心依赖：极简——一个 DB 驱动 + pyyaml + openai SDK
 # pymysql 和 psycopg2-binary 都是常用的, 装一个就够 (不用的不会 import)
 dependencies = [
-    "pymysql>=1.1",          # MySQL/MariaDB
+    "pymysql>=1.2.4",          # MySQL/MariaDB
     "psycopg2-binary>=2.9",  # PostgreSQL
     "PyYAML>=6.0",
     "openai>=1.30",
