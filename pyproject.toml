@@ -41,7 +41,7 @@ web = ["flask>=3.0", "flask-cors>=4.0"]
 # 开发/测试依赖
 dev = [
     "pytest>=8.0",
-    "ruff>=0.5",
+    "ruff>=0.17.7",
 ]
 
 [project.scripts]
